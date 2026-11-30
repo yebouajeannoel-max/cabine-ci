@@ -98,9 +98,14 @@ details p{margin:8px 0 0;color:var(--muted)}
 .nav button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;color:var(--muted)}
 .nav b{font-size:22px;font-weight:400}
 .nav button[aria-current=true]{color:var(--or);font-weight:700}
-.ord{display:flex;justify-content:space-between;gap:12px;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+.ord{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
 .ord small{display:block}
 .ord .r{text-align:right;flex:none}
+.ord>div:first-child{flex:1;min-width:0}
+.cl{flex:0 0 100%;border-top:1px dashed var(--line);padding-top:10px}
+.cl .btn{margin:8px 0 0;padding:12px;font-size:16px}
+.cl.ok{color:#16a34a;font-weight:600;font-size:14px}
+.rs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .ord em{display:block;font-style:normal;font-size:13px;font-weight:700;color:var(--or)}
 .ord em.ok{color:#16a34a}
 .ord em.no{color:#dc2626}
@@ -108,6 +113,11 @@ details p{margin:8px 0 0;color:var(--muted)}
 .stat{background:var(--cream);border-radius:16px;padding:14px;margin-bottom:14px;font-weight:600}
 .rec{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
 .rec button{border:2px solid var(--line);background:var(--card);border-radius:99px;padding:6px 12px;font-weight:600;font-size:14px}
+.fab{position:fixed;right:14px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:3;border:0;border-radius:99px;background:var(--gr);color:#fff;font-weight:800;padding:12px 18px;box-shadow:0 8px 22px rgba(0,0,0,.25)}
+.hp{position:fixed;inset:0;z-index:4;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+.hp>div{background:var(--sheet);color:var(--ink);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:28px 28px 0 0;padding:20px 18px calc(22px + env(safe-area-inset-bottom,0px))}
+.hp h2{margin:0 0 4px;font-size:22px}
+.hp .x{float:right;border:0;background:rgba(127,127,127,.15);border-radius:12px;width:40px;height:40px;font-size:18px}
 .toast{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:14px 18px calc(14px + env(safe-area-inset-bottom,0px));background:#10281c;color:#fff;border-top:3px solid var(--or);text-align:center;font-weight:600;transform:translateY(110%);transition:transform .25s}
 .toast.on{transform:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -116,12 +126,14 @@ details p{margin:8px 0 0;color:var(--muted)}
 <body>
 <div id="app"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<button class="fab" id="fab" data-help="1" aria-label="Besoin d’aide ?">💬 Aide</button>
+<div id="help"></div>
 <script>
 // ===== À personnaliser =====
 const BRAND="Ma Cabine";                       // le nom de TA cabine
 const WA="2250501796068";                      // WhatsApp qui reçoit les commandes (indicatif + numéro)
 const WAVE="https://pay.wave.com/m/M_ci_2tQ0NhUiG20q/c/ci/";
-const FEE=p=>Math.max(25,Math.ceil(p*.05/5)*5); // frais : 5 % arrondis aux 5 F, minimum 25 F (même règle dans Supabase)
+const FEE=()=>35; // frais de service fixes : 35 F par commande (même valeur dans Supabase, fonction frais_service)
 // ===== Supabase : URL du projet + clé PUBLIQUE (publishable). Jamais de clé secrète ici. =====
 const SB="https://wzywdjswgjtywazxaqxd.supabase.co",KEY="sb_publishable_K--HZsaUrSCwkGYVecXGWg_XP0YZ-6i";
 
@@ -217,17 +229,6 @@ const stS=s=>s==="Active"?["✅ Activé","ok"]:s==="Cancelled"?["❌ Annulé","n
 const stP=s=>s==="Réussi"?"Paiement confirmé":s==="Échoué"?"Paiement refusé":"Paiement en cours de vérification";
 function card(s){
  const f=OFF.find(x=>x.id===s.Forfait_id),p=PAYS.find(x=>x.Souscriptions_id===s.id),st=stS(s.Statut),tot=p?p.Montant:f?f.price+FEE(f.price):0;
- return`<div class="ord"><div><b>${esc(((s.Operateur||"")+" "+(f?f.nom:"Forfait")).trim())}</b><small>${esc(f?(f.cat==="Internet"?f.vol+" · ":"")+f.dur:"")} · ${esc(s.Numero)}</small><small>${p?stP(p.Statut):"Paiement non enregistré"}</small><small>${when(s.Date_souscription||s.Created_at)}</small></div><div class="r"><b>${fmt(tot)}</b><em class="${st[1]}">${st[0]}</em></div></div>`;
+ return`<div class="ord"><div><b>${esc(((s.Operateur||"")+" "+(f?f.nom:"Forfait")).trim())}</b><small>${esc(f?(f.cat==="Internet"?f.vol+" · ":"")+f.dur:"")} · ${esc(s.Numero)}</small><small>${p?stP(p.Statut):"Paiement non enregistré"}</small><small>${when(s.Date_souscription||s.Created_at)}</small></div><div class="r"><b>${fmt(tot)}</b><em class="${st[1]}">${st[0]}</em></div>${claimHtml(s)}</div>`;
 }
-const FAQ=[["Quels moyens de paiement acceptez-vous ?","Le paiement se fait avec Wave. Le total affiché comprend les frais de service."],["Combien de temps pour recevoir mon forfait ?","La cabine active ton forfait dès qu’elle a vérifié ton paiement. Suis l’état dans « Historique »."],["Que faire si ma commande échoue ?","Écris à la cabine sur WhatsApp avec ton numéro et le numéro Wave utilisé."]];
-
-const V={
- welcome:()=>`<div class="hero grad"><div class="logo"><i>${esc(ini)}</i></div><h1>${esc(BRAND)}</h1></div>
- <div class="sheet"><div class="ban">Connecte-toi à ton compte</div>
- <h2 class="big">Recharges et souscriptions<br>en un clic</h2>
- <div class="pill"><b></b>Paiement Wave, commande sur WhatsApp</div>
- <button class="btn" data-v="login">Se connecter</button>
- <button class="btn o" data-v="signup">Ouvrir un compte</button>
- <div class="bd"><span>🌊 Wave</span><span>💬 WhatsApp</span><span>🧾 Historique</span></div>
- <a class="acc" href="https://wa.me/${WA}" target="_blank" rel="noopener"><span class="ic">💬</span><span><b>Besoin d’aide ?</b><small>Écris à la cabine sur WhatsApp</small></span><span class="ar">›</span></a></div>`,
- login
+const FAQ=[["Quels moyens de paiement acceptez-vous ?
